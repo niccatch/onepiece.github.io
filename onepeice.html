@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>원피스 덕후 능력시험</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Pirata+One&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background-image: url('https://www.transparenttextures.com/patterns/wood-plank.png'), linear-gradient(to bottom, #0a1128, #001f54);
+            background-attachment: fixed;
+        }
+        .font-pirate {
+            font-family: 'Pirata One', cursive;
+        }
+        .quiz-card {
+            background-color: rgba(15, 23, 42, 0.85); /* slate-900 with more opacity */
+            backdrop-filter: blur(12px);
+            border: 2px solid #a16207; /* dark yellow-700 */
+            box-shadow: 0 0 25px rgba(251, 191, 36, 0.3); /* Amber-400 glow */
+        }
+        .btn {
+            font-weight: 700;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.2);
+        }
+        .btn:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+        .btn-action {
+             background-color: #f59e0b; /* amber-500 */
+             color: #422006; /* SaddleBrown */
+        }
+        .btn-action:hover {
+             background-color: #fbbf24; /* amber-400 */
+        }
+        .option-btn, .topic-btn {
+            background-color: #334155; /* slate-700 */
+            border: 2px solid #475569; /* slate-600 */
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover:not(:disabled), .topic-btn:hover {
+            border-color: #f59e0b; /* amber-500 */
+            transform: translateX(5px);
+            background-color: #475569; /* slate-600 */
+        }
+        .option-btn.correct {
+            background-color: #16a34a; /* green-600 */
+            color: white;
+            border-color: #22c55e; /* green-500 */
+        }
+        .option-btn.incorrect {
+            background-color: #dc2626; /* red-600 */
+            color: white;
+            border-color: #ef4444; /* red-500 */
+        }
+        #quiz-container.hidden, #start-screen.hidden, #end-screen.hidden, #topic-screen.hidden {
+            display: none;
+        }
+        #explanation-box {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-200 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-2xl mx-auto">
+        <!-- 1. 난이도 선택 화면 -->
+        <div id="start-screen">
+            <div class="text-center p-8 quiz-card rounded-2xl">
+                <h1 class="text-4xl sm:text-5xl md:text-6xl font-pirate text-amber-300 mb-2 tracking-wider">ONE PIECE</h1>
+                <h2 class="text-xl sm:text-2xl font-bold text-slate-100 mb-6">'덕후' 능력시험</h2>
+                <p class="text-slate-300 mb-8 text-lg">해적왕이 될 준비, 되셨습니까?</p>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <button data-difficulty="easy" class="difficulty-btn w-full sm:w-auto py-3 px-6 text-lg rounded-full btn bg-green-500 hover:bg-green-400 text-slate-900">견습 선원 (쉬움)</button>
+                    <button data-difficulty="normal" class="difficulty-btn w-full sm:w-auto py-3 px-6 text-lg rounded-full btn bg-blue-500 hover:bg-blue-400 text-slate-900">칠무해 (보통)</button>
+                    <button data-difficulty="hard" class="difficulty-btn w-full sm:w-auto py-3 px-6 text-lg rounded-full btn bg-red-600 hover:bg-red-500 text-slate-50">사황 (어려움)</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. 주제 선택 화면 (신규) -->
+        <div id="topic-screen" class="hidden">
+            <div class="text-center p-8 quiz-card rounded-2xl">
+                <h2 class="text-3xl font-bold text-slate-100 mb-6">📜 에피소드 선택</h2>
+                <p class="text-slate-300 mb-8 text-lg">도전할 항해의 기록(에피소드)을 선택하세요.</p>
+                <div id="topic-container" class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                    <button data-topic="eastblue" class="topic-btn w-full p-4 rounded-lg font-medium text-lg">이스트 블루 편</button>
+                    <button data-topic="alabasta" class="topic-btn w-full p-4 rounded-lg font-medium text-lg">알라바스타 편</button>
+                    <button data-topic="sky_cp9" class="topic-btn w-full p-4 rounded-lg font-medium text-lg">하늘섬 & CP9 편</button>
+                    <button data-topic="summitwar" class="topic-btn w-full p-4 rounded-lg font-medium text-lg">정상전쟁 편</button>
+                    <button data-topic="newworld" class="topic-btn w-full p-4 rounded-lg font-medium text-lg">신세계 편</button>
+                    <button data-topic="all" class="topic-btn w-full p-4 rounded-lg font-medium text-lg bg-amber-600/50">🏴‍☠️ 전체 주제</button>
+                </div>
+                <button id="back-to-difficulty-btn" class="w-full sm:w-auto py-2 px-6 rounded-full btn bg-slate-600 hover:bg-slate-500 text-slate-100">뒤로가기</button>
+            </div>
+        </div>
+        
+        <!-- 3. 퀴즈 진행 화면 -->
+        <div id="quiz-container" class="hidden">
+             <div class="quiz-card rounded-2xl shadow-2xl p-6 md:p-8">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="font-bold text-lg">점수: <span id="score" class="text-amber-400">0</span></div>
+                    <div class="font-bold text-lg">문제 <span id="question-counter"></span>/<span id="total-questions"></span></div>
+                </div>
+                <div class="w-full bg-slate-700 rounded-full h-2.5 mb-6 border-2 border-slate-600">
+                    <div id="progress-bar" class="bg-gradient-to-r from-amber-500 to-yellow-300 h-1.5 rounded-full" style="width: 0%"></div>
+                </div>
+                <h2 id="question" class="text-2xl font-bold mb-6 min-h-[96px]"></h2>
+                <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                <div id="explanation-box" class="hidden mt-6 p-4 bg-slate-900/50 rounded-lg border border-amber-500/50">
+                    <h3 class="font-bold text-lg text-amber-400 mb-2 flex items-center">
+                        <i data-lucide="scroll-text" class="w-5 h-5 mr-2"></i>TMI / 비하인드
+                    </h3>
+                    <p id="explanation-text" class="text-slate-300"></p>
+                </div>
+                <div class="mt-8 text-center">
+                    <button id="next-btn" class="w-full md:w-auto py-3 px-10 rounded-full btn btn-action hidden">다음 문제</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 4. 결과 화면 -->
+        <div id="end-screen" class="hidden">
+             <div class="text-center p-8 quiz-card rounded-2xl">
+                <h2 class="text-3xl sm:text-4xl font-pirate text-amber-400 mb-4 tracking-wider">최종 결과</h2>
+                <p class="text-2xl mb-2">총 <span id="final-total-questions"></span>문제 중 <span id="final-score" class="text-green-400 font-bold"></span>문제를 맞혔습니다!</p>
+                <p id="result-message" class="text-lg text-slate-300 mb-8 font-bold"></p>
+                <button id="restart-btn" class="w-full md:w-auto py-3 px-10 text-xl rounded-full btn btn-action">다시 도전하기</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        lucide.createIcons();
+        
+        const allQuestions = [
+            // 쉬움 (Easy)
+            { question: '밀짚모자 일당의 항해사는 누구일까요?', options: ['니코 로빈', '네펠타리 비비', '나미', '보아 행콕'], answer: '나미', difficulty: 'easy', topic: 'eastblue', explanation: '나미는 \'도둑 고양이\'라는 별명을 가진 밀짚모자 일당의 천재 항해사입니다.' },
+            { question: '사황 샹크스가 루피에게 맡긴 소중한 물건은 무엇일까요?', options: ['고대의 검', '악마의 열매', '밀짚모자', '로그 포스'], answer: '밀짚모자', difficulty: 'easy', topic: 'eastblue', explanation: '이 밀짚모자는 원래 해적왕 골 D. 로저의 것이었으며, 훗날 훌륭한 해적이 되어 돌려주겠다는 약속의 증표입니다.' },
+            { question: '세계 제일의 대검호를 목표로 하는 검사의 이름은?', options: ['미호크', '롤로노아 조로', '실버즈 레일리', '트라팔가 로'], answer: '롤로노아 조로', difficulty: 'easy', topic: 'eastblue', explanation: '\'해적 사냥꾼\' 롤로노아 조로는 루피가 동료로 맞이한 첫 번째 멤버입니다.'},
+            { question: '상디의 스승이자 해상 레스토랑 \'발라티에\'의 오너는 누구인가요?', options: ['제프', '돈 클리크', '아론', '깅'], answer: '제프', difficulty: 'easy', topic: 'eastblue', explanation: '\'붉은 발\' 제프는 상디의 생명의 은인이자 요리 스승입니다.' },
+            { question: '루피의 첫 현상금은 얼마였을까요?', options: ['1억 베리', '3천만 베리', '150만 베리', '5천 베리'], answer: '3천만 베리', difficulty: 'easy', topic: 'eastblue', explanation: '아론 파크 사건 이후, 이스트 블루에서는 파격적인 금액인 3천만 베리의 현상금이 걸렸습니다.' },
+            { question: '밀짚모자 일당의 저격수 이름은?', options: ['야솝', '반 오거', '우솝', '럭키 루'], answer: '우솝', difficulty: 'easy', topic: 'eastblue', explanation: '우솝의 아버지 야솝은 샹크스가 이끄는 빨간 머리 해적단의 저격수입니다.' },
+            { question: '알라바스타 왕국의 공주 이름은?', options: ['레베카', '시라호시', '네펠타리 비비', '비올라'], answer: '네펠타리 비비', difficulty: 'easy', topic: 'alabasta', explanation: '비비는 바로크 워크스의陰謀를 막기 위해 밀짚모자 일당과 함께 여행했습니다.'},
+            { question: '토니토니 쵸파가 먹은 악마의 열매는 무엇인가요?', options: ['동물동물 열매', '사람사람 열매', '새새 열매', '개개 열매'], answer: '사람사람 열매', difficulty: 'easy', topic: 'alabasta', explanation: '사람사람 열매를 먹은 순록인 쵸파는 드럼 왕국에서 동료가 되었습니다.' },
+            { question: '니코 로빈이 찾고 있는 역사의 본문은 무엇일까요?', options: ['레드 포네그리프', '로드 포네그리프', '리오 포네그리프', '블루 포네그리프'], answer: '리오 포네그리프', difficulty: 'easy', topic: 'alabasta', explanation: '리오 포네그리프는 \'공백의 100년\' 동안 일어났던 진짜 역사가 기록된 돌입니다.' },
+            { question: '하늘섬에서 루피가 황금 종을 울린 이유는 무엇일까요?', options: ['에넬에게 승리 선언', '친구와의 약속을 위해', '보물이 거기 있어서', '하늘섬 사람들을 깨우기 위해'], answer: '친구와의 약속을 위해', difficulty: 'easy', topic: 'sky_cp9', explanation: '400년 전의 친구, 몽블랑 노랜드와 대전사 카르가라의 약속을 위한 종소리였습니다.' },
+            { question: '조선공 프랑키가 가장 좋아하는 음료는 무엇일까요?', options: ['럼주', '우유', '오렌지 주스', '콜라'], answer: '콜라', difficulty: 'easy', topic: 'sky_cp9', explanation: '프랑키는 콜라를 연료로 사용하여 자신의 몸에 내장된 다양한 무기를 작동시킵니다.' },
+            { question: '에니에스 로비에서 CP9과 싸운 주된 이유는?', options: ['동료를 되찾기 위해', '고대 병기를 얻기 위해', '해군에 복수하기 위해', '정의를 실현하기 위해'], answer: '동료를 되찾기 위해', difficulty: 'easy', topic: 'sky_cp9', explanation: '세계정부에 끌려간 동료 니코 로빈을 되찾기 위한 싸움이었습니다.'},
+            { question: '포트거스 D. 에이스의 아버지는 누구일까요?', options: ['몽키 D. 드래곤', '흰 수염', '샹크스', '골 D. 로저'], answer: '골 D. 로저', difficulty: 'easy', topic: 'summitwar', explanation: '에이스는 해적왕 골 D. 로저의 아들이며, 정상전쟁은 그의 처형을 막기 위해 시작되었습니다.'},
+            { question: '루피가 정상전쟁에서 구출하려고 했던 인물은?', options: ['샹크스', '사보', '에이스', '흰 수염'], answer: '에이스', difficulty: 'easy', topic: 'summitwar', explanation: '에이스는 루피의 의형제로, 해군에 붙잡혀 처형될 위기에 처해 있었습니다.'},
+            { question: '루피의 형 에이스가 먹은 악마의 열매는?', options: ['이글이글 열매', '마그마그 열매', '번개번개 열매', '어둠어둠 열매'], answer: '이글이글 열매', difficulty: 'easy', topic: 'summitwar', explanation: '자연계 이글이글 열매의 능력자로, 불을 다룰 수 있었습니다.'},
+            { question: '어인섬은 어디에 위치해 있나요?', options: ['하늘', '레드라인 위', '레드라인 아래', '캄 벨트'], answer: '레드라인 아래', difficulty: 'easy', topic: 'newworld', explanation: '어인섬은 성지 마리조아가 위치한 레드라인의 해저 10,000m 아래에 존재합니다.'},
+            { question: '펑크 하자드에서 시저 크라운이 아이들에게 했던 실험은?', options: ['거인화 실험', '투명화 실험', '악마의 열매 복제', '무기 개발'], answer: '거인화 실험', difficulty: 'easy', topic: 'newworld', explanation: '시저는 유괴한 아이들을 대상으로 인체 거대화 실험을 진행하고 있었습니다.'},
+
+            // 보통 (Normal)
+            { question: '골 D. 로저가 처형당한 \'시작과 끝의 마을\'의 이름은 무엇인가요?', options: ['워터 세븐', '로그 타운', '오하라', '마린포드'], answer: '로그 타운', difficulty: 'normal', topic: 'eastblue', explanation: '로그 타운은 위대한 항로의 입구에 위치한 마을로, 해적왕이 태어나고 처형당한 곳입니다.' },
+            { question: '조로가 미호크에게 패배한 후, 다시는 지지 않겠다고 맹세한 상대는?', options: ['미호크', '상디', '쿠이나', '루피'], answer: '루피', difficulty: 'normal', topic: 'eastblue', explanation: '미호크에게 패배한 조로는 자신의 야망을 이루기 전까지 두 번 다시 지지 않겠다며 선장인 루피에게 맹세했습니다.' },
+            { question: '알라바스타 왕국에서 바로크 워크스가 노리던 고대 병기의 이름은?', options: ['포세이돈', '우라노스', '플루톤', '제우스'], answer: '플루톤', difficulty: 'normal', topic: 'alabasta', explanation: '플루톤은 단 한 발로 섬 하나를 날려버릴 수 있다고 전해지는 고대 병기입니다.' },
+            { question: '\'D의 의지\'에 대해 작중 처음으로 언급한 인물은?', options: ['몽키 D. 드래곤', '골 D. 로저', '실버즈 레일리', '닥터 쿠레하'], answer: '닥터 쿠레하', difficulty: 'normal', topic: 'alabasta', explanation: '드럼 왕국 편에서 닥터 쿠레하가 로저의 본명을 언급하며 "D의 의지는 살아있었던가"라고 말했습니다.' },
+            { question: '바로크 워크스의 사장, 크로커다일의 코드네임은?', options: ['Mr. 1', 'Mr. Prince', 'Mr. 0', 'The Boss'], answer: 'Mr. 0', difficulty: 'normal', topic: 'alabasta', explanation: '칠무해 크로커다일은 비밀 범죄 회사 바로크 워크스의 사장으로, Mr. 0이라는 코드네임을 사용했습니다.' },
+            { question: 'CP9의 리더 역할을 했던 인물은 누구일까요?', options: ['스팬담', '블루노', '카쿠', '로브 루치'], answer: '로브 루치', difficulty: 'normal', topic: 'sky_cp9', explanation: '새새 열매 모델 \'표범\'의 능력자인 로브 루치는 CP9 역사상 가장 강한 인물로 불렸습니다.'},
+            { question: '프랑키의 본명은 무엇일까요?', options: ['톰', '아이스버그', '커티 프람', '파울리'], answer: '커티 프람', difficulty: 'normal', topic: 'sky_cp9', explanation: '프랑키는 해적의 아들로 태어나 버려진 후, 전설적인 조선공 톰의 제자로 들어갔습니다.'},
+            { question: '브룩이 살아있을 적에 속해있던 해적단의 이름은?', options: ['태양 해적단', '거병 해적단', '룸바 해적단', '쿡크 해적단'], answer: '룸바 해적단', difficulty: 'normal', topic: 'summitwar', explanation: '룸바 해적단은 \'음악가\' 브룩이 속해있던 유쾌한 해적단입니다.' },
+            { question: '정상전쟁 당시 흰 수염 해적단의 배 이름은?', options: ['오로 잭슨 호', '레드 포스 호', '모비 딕 호', '퀸 마마 샹테 호'], answer: '모비 딕 호', difficulty: 'normal', topic: 'summitwar', explanation: '모비 딕 호는 흰 수염 해적단의 기함으로, 거대한 고래 모양을 하고 있습니다.' },
+            { question: '루피가 먹은 악마의 열매의 진짜 이름은 무엇일까요?', options: ['고무고무 열매', '사람사람 열매 모델 \'니카\'', '동강동강 열매', '흔들흔들 열매'], answer: '사람사람 열매 모델 \'니카\'', difficulty: 'normal', topic: 'newworld', explanation: '고무고무 열매의 진짜 정체는 동물계 사람사람 열매 환수종 모델 \'니카\'입니다.' },
+            { question: '에이스 사후, 그가 먹었던 이글이글 열매를 계승한 인물은?', options: ['몽키 D. 드래곤', '마르코', '사보', '징베'], answer: '사보', difficulty: 'normal', topic: 'newworld', explanation: '혁명군 참모총장인 사보가 드레스 로자에서 에이스의 이글이글 열매 능력을 계승했습니다.' },
+            { question: '어인섬의 시라호시 공주가 품고 있던 고대병기의 이름은?', options: ['우라노스', '플루톤', '포세이돈', '기간트'], answer: '포세이돈', difficulty: 'normal', topic: 'newworld', explanation: '고대병기 포세이돈은 해왕류를 조종할 수 있는 능력을 가진 인어 공주를 지칭하는 이름입니다.' },
+
+            // 어려움 (Hard)
+            { question: '깅이 발라티에에서 찾으려 했던 위대한 항로 항해일지를 남긴 해적은?', options: ['붉은 발 제프', '캡틴 크로', '캡틴 존', '돈 클리크'], answer: '캡틴 존', difficulty: 'hard', topic: 'eastblue', explanation: '버기가 찾고 있던 보물 지도 역시 전설적인 해적 캡틴 존의 것이었습니다.' },
+            { question: '세계 정부를 세운 20왕족 중, 유일하게 \'천룡인\'이 되기를 거부한 가문은?', options: ['돈키호테 가문', '피거랜드 가문', '네펠타리 가문', '코즈키 가문'], answer: '네펠타리 가문', difficulty: 'hard', topic: 'alabasta', explanation: '알라바스타 왕국을 다스리던 네펠타리 가문만이 이를 거부하고 지상에 남았습니다.' },
+            { question: 'CP9의 멤버 중 유일하게 \'생명귀환\'을 사용하지 못했던 인물은?', options: ['블루노', '스팬담', '칼리파', '후쿠로'], answer: '스팬담', difficulty: 'hard', topic: 'sky_cp9', explanation: '스팬담은 자신의 칼 \'펑크프리드\'를 제외하면 전투력이 거의 없는 인물입니다.' },
+            { question: '밀짚모자 일당의 해적선 \'싸우전드 써니 호\'를 만든 주역 조선공 3명은?', options: ['아이스버그, 프랑키, 바쿠', '톰, 아이스버그, 프랑키', '아이스버그, 파울리, 프랑키', '프랑키, 아이스버그, 요코즈나'], answer: '아이스버그, 파울리, 프랑키', difficulty: 'hard', topic: 'sky_cp9', explanation: '갈레라 컴퍼니의 사장 아이스버그, 톱 조선공 파울리, 그리고 프랑키가 힘을 합쳐 써니 호를 만들었습니다.' },
+            { question: '에넬이 방주 \'맥심\'의 동력원으로 사용한 것은?', options: ['콜라', '자신의 번개 능력과 황금', '웨이버의 다이얼', '바람바람 열매 능력'], answer: '자신의 번개 능력과 황금', difficulty: 'hard', topic: 'sky_cp9', explanation: '에넬은 번개번개 열매의 능력과 황금을 이용해 방주 맥심을 움직였습니다.' },
+            { question: '해군 대장 \'키자루\'의 본명은?', options: ['사카즈키', '쿠잔', '볼사리노', '잇쇼'], answer: '볼사리노', difficulty: 'hard', topic: 'summitwar', explanation: '해군 대장들은 코드네임과 본명을 가지고 있습니다. 아카이누는 사카즈키, 아오키지는 쿠잔, 키자루는 볼사리노입니다.'},
+            { question: '검은 수염 티치가 흰 수염에게서 빼앗은 두 번째 악마의 열매는?', options: ['어둠어둠 열매', '독독 열매', '수술수술 열매', '흔들흔들 열매'], answer: '흔들흔들 열매', difficulty: 'hard', topic: 'summitwar', explanation: '정상전쟁에서 흰 수염이 사망하자, 티치는 의문의 방법으로 그의 흔들흔들 열매 능력을 빼앗았습니다.' },
+            { question: '돈키호테 도플라밍고의 어둠의 브로커 시절 코드네임은 무엇이었을까요?', options: ['미스터 제로', '조커', '킹', '프린스'], answer: '조커', difficulty: 'hard', topic: 'newworld', explanation: '\'조커\'는 도플라밍고가 신세계의 거물들과 무기를 거래하던 어둠의 브로커 시절 사용했던 코드네임입니다.' },
+            { question: '와노쿠니의 전설적인 도공 \'코즈키 오뎅\'이 사용했던 두 자루의 명검 이름은?', options: ['슈스이와 엔마', '아메노하바키리와 엔마', '화도일문자와 흑도 요루', '3대 귀철과 유바시리'], answer: '아메노하바키리와 엔마', difficulty: 'hard', topic: 'newworld', explanation: '\'엔마\'는 훗날 조로에게 계승되어 카이도에게 상처를 입히는 데 사용됩니다.' },
+            { question: '빅 맘 해적단의 \'스위트 3장성\'이 아닌 인물은?', options: ['샬롯 카타쿠리', '샬롯 스무디', '샬롯 크래커', '샬롯 페로스페로'], answer: '샬롯 페로스페로', difficulty: 'hard', topic: 'newworld', explanation: '장남인 페로스페로는 3장성은 아니지만, 그에 버금가는 실력과 영향력을 가진 간부입니다.' },
+            { question: '사황 카이도가 점령하고 있는 와노쿠니의 옛 이름은?', options: ['꽃의 도읍', '엘바프', '황금의 나라', '조'], answer: '황금의 나라', difficulty: 'hard', topic: 'newworld', explanation: '과거 와노쿠니는 풍부한 황금 때문에 외부 세계로부터 \'황금의 나라\'로 불렸습니다.' }
+        ];
+
+        let shuffledQuestions, currentQuestionIndex, score, selectedDifficulty;
+        const QUIZ_LENGTH = 10; // 주제별 10문제
+
+        const startScreen = document.getElementById('start-screen');
+        const topicScreen = document.getElementById('topic-screen');
+        const quizContainer = document.getElementById('quiz-container');
+        const endScreen = document.getElementById('end-screen');
+        
+        const difficultyButtons = document.querySelectorAll('.difficulty-btn');
+        const topicButtons = document.querySelectorAll('.topic-btn');
+        const backToDifficultyBtn = document.getElementById('back-to-difficulty-btn');
+        
+        const nextBtn = document.getElementById('next-btn');
+        const restartBtn = document.getElementById('restart-btn');
+        const questionEl = document.getElementById('question');
+        const optionsContainer = document.getElementById('options-container');
+        const scoreEl = document.getElementById('score');
+        const questionCounterEl = document.getElementById('question-counter');
+        const totalQuestionsEl = document.getElementById('total-questions');
+        const progressBar = document.getElementById('progress-bar');
+        const finalScoreEl = document.getElementById('final-score');
+        const finalTotalQuestionsEl = document.getElementById('final-total-questions');
+        const resultMessageEl = document.getElementById('result-message');
+        const explanationBox = document.getElementById('explanation-box');
+        const explanationText = document.getElementById('explanation-text');
+
+
+        difficultyButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                selectedDifficulty = button.dataset.difficulty;
+                startScreen.classList.add('hidden');
+                topicScreen.classList.remove('hidden');
+            });
+        });
+
+        topicButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const selectedTopic = button.dataset.topic;
+                startGame(selectedDifficulty, selectedTopic);
+            });
+        });
+
+        backToDifficultyBtn.addEventListener('click', () => {
+            topicScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+        });
+
+        nextBtn.addEventListener('click', () => {
+            currentQuestionIndex++;
+            setNextQuestion();
+        });
+        restartBtn.addEventListener('click', () => {
+             endScreen.classList.add('hidden');
+             startScreen.classList.remove('hidden');
+        });
+
+        function startGame(difficulty, topic) {
+            let filteredQuestions = allQuestions.filter(q => q.difficulty === difficulty);
+
+            if (topic !== 'all') {
+                filteredQuestions = filteredQuestions.filter(q => q.topic === topic);
+            }
+            
+            const availableQuestionsCount = filteredQuestions.length;
+            if (availableQuestionsCount < 1) {
+                // 이 alert은 사용자가 볼 수 있도록 남겨둡니다.
+                alert('선택하신 주제에 해당하는 문제가 없습니다.');
+                return;
+            }
+
+            topicScreen.classList.add('hidden');
+            quizContainer.classList.remove('hidden');
+
+            const questionsToServe = Math.min(availableQuestionsCount, QUIZ_LENGTH);
+
+            shuffledQuestions = filteredQuestions.sort(() => Math.random() - 0.5).slice(0, questionsToServe);
+            
+            currentQuestionIndex = 0;
+            score = 0;
+            scoreEl.textContent = score;
+            totalQuestionsEl.textContent = shuffledQuestions.length;
+            progressBar.style.width = '0%';
+            setNextQuestion();
+        }
+
+        function setNextQuestion() {
+            resetState();
+            if (currentQuestionIndex < shuffledQuestions.length) {
+                showQuestion(shuffledQuestions[currentQuestionIndex]);
+            } else {
+                showResults();
+            }
+        }
+
+        function showQuestion(questionData) {
+            questionEl.textContent = questionData.question;
+            questionCounterEl.textContent = currentQuestionIndex + 1;
+            progressBar.style.width = `${((currentQuestionIndex) / shuffledQuestions.length) * 100}%`;
+
+            questionData.options.forEach(option => {
+                const button = document.createElement('button');
+                button.innerText = option;
+                button.classList.add('option-btn', 'w-full', 'text-left', 'p-4', 'rounded-lg', 'font-medium');
+                button.addEventListener('click', selectAnswer);
+                optionsContainer.appendChild(button);
+            });
+        }
+
+        function resetState() {
+            nextBtn.classList.add('hidden');
+            explanationBox.classList.add('hidden');
+            while (optionsContainer.firstChild) {
+                optionsContainer.removeChild(optionsContainer.firstChild);
+            }
+        }
+        
+        function selectAnswer(e) {
+            const selectedBtn = e.target;
+            const currentQuestion = shuffledQuestions[currentQuestionIndex];
+            const correct = selectedBtn.innerText === currentQuestion.answer;
+            
+            if (correct) {
+                score++;
+                scoreEl.innerText = score;
+            }
+
+            progressBar.style.width = `${((currentQuestionIndex + 1) / shuffledQuestions.length) * 100}%`;
+
+            setStatusClass(selectedBtn, correct);
+            Array.from(optionsContainer.children).forEach(button => {
+                if (button.innerText === currentQuestion.answer) {
+                    setStatusClass(button, true);
+                }
+                button.disabled = true;
+            });
+
+            if (currentQuestion.explanation) {
+                explanationText.innerHTML = currentQuestion.explanation;
+                explanationBox.classList.remove('hidden');
+            }
+
+            if(currentQuestionIndex < shuffledQuestions.length - 1) {
+                nextBtn.innerText = "다음 문제";
+            } else {
+                nextBtn.innerText = "결과 보기";
+            }
+
+            nextBtn.classList.remove('hidden');
+        }
+
+        function setStatusClass(element, correct) {
+            clearStatusClass(element);
+            if (correct) {
+                element.classList.add('correct');
+            } else {
+                element.classList.add('incorrect');
+            }
+        }
+
+        function clearStatusClass(element) {
+            element.classList.remove('correct');
+            element.classList.remove('incorrect');
+        }
+        
+        function showResults() {
+            quizContainer.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            
+            finalScoreEl.textContent = score;
+            finalTotalQuestionsEl.textContent = shuffledQuestions.length;
+            
+            let message = "";
+            const percentage = score / shuffledQuestions.length;
+            if (percentage === 1) {
+                message = "완벽합니다! 당신은 해적왕의 자질이 충분합니다!";
+            } else if (percentage >= 0.8) {
+                message = "대단하군요! 사황급의 지식입니다!";
+            } else if (percentage >= 0.5) {
+                message = "꽤 하는군요! 칠무해 정도는 되겠어요.";
+            } else if (percentage >= 0.2) {
+                message = "아직 수련이 더 필요하겠군요. 이스트 블루부터 다시!";
+            } else {
+                message = "괜찮아요! 원피스 1화부터 정주행 시작!";
+            }
+            resultMessageEl.textContent = message;
+        }
+
+    </script>
+</body>
+</html>
+
+
